@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hero K8 — Key Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #05070f;
+    --surface:  #0b0f1e;
+    --card:     #0f1428;
+    --border:   #1a2340;
+    --cyan:     #00f0ff;
+    --purple:   #7b2ff7;
+    --pink:     #ff2d6b;
+    --green:    #00ff88;
+    --yellow:   #ffcc00;
+    --red:      #ff3c3c;
+    --text:     #c8d6f0;
+    --muted:    #4a5568;
+    --glow-c:   0 0 20px rgba(0,240,255,.35);
+    --glow-p:   0 0 20px rgba(123,47,247,.35);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,240,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,240,255,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  /* ── SCANLINES ── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0; z-index: 1;
+    background: repeating-linear-gradient(
+      transparent 0px, transparent 2px,
+      rgba(0,0,0,.08) 2px, rgba(0,0,0,.08) 4px
+    );
+    pointer-events: none;
+  }
+
+  .wrap { position: relative; z-index: 2; max-width: 960px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  /* ── HEADER ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 28px;
+    background: linear-gradient(135deg, rgba(0,240,255,.06), rgba(123,47,247,.06));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 28px;
+    backdrop-filter: blur(12px);
+    position: relative; overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+    animation: scanH 3s linear infinite;
+  }
+  @keyframes scanH {
+    0%   { opacity: 1; }
+    50%  { opacity: .4; }
+    100% { opacity: 1; }
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .logo-icon {
+    width: 46px; height: 46px;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    border-radius: 12px;
+    display: grid; place-items: center;
+    font-size: 22px;
+    box-shadow: var(--glow-c);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50%      { transform: scale(1.06); }
+  }
+  .logo-text h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 20px; font-weight: 900;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+  }
+  .logo-text p { font-size: 12px; color: var(--muted); letter-spacing: 1px; margin-top: 2px; }
+
+  .header-stats { display: flex; gap: 20px; }
+  .stat-chip {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 8px 16px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    min-width: 70px;
+  }
+  .stat-chip .val {
+    font-family: 'Orbitron', monospace;
+    font-size: 20px; font-weight: 700;
+    color: var(--cyan);
+  }
+  .stat-chip .lbl { font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-top: 2px; }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 20px; align-items: center;
+  }
+  .toolbar input[type=text] {
+    flex: 1; min-width: 180px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    padding: 10px 16px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .toolbar input[type=text]:focus { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0,240,255,.12); }
+  .toolbar input::placeholder { color: var(--muted); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 10px 18px;
+    border: none; border-radius: 10px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; letter-spacing: .5px;
+    transition: transform .15s, box-shadow .15s, filter .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  .btn:active { transform: scale(.97); }
+
+  .btn-cyan  { background: linear-gradient(135deg,#00c8d4,#00f0ff); color: #05070f; box-shadow: 0 4px 14px rgba(0,240,255,.25); }
+  .btn-purple{ background: linear-gradient(135deg,#5a1fd4,#7b2ff7); color: #fff;    box-shadow: 0 4px 14px rgba(123,47,247,.25); }
+  .btn-red   { background: linear-gradient(135deg,#c41,#ff3c3c);    color: #fff;    box-shadow: 0 4px 14px rgba(255,60,60,.25); }
+  .btn-green { background: linear-gradient(135deg,#00c86b,#00ff88); color: #05070f; box-shadow: 0 4px 14px rgba(0,255,136,.25); }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  /* ── KEY GRID ── */
+  #keyGrid { display: flex; flex-direction: column; gap: 10px; }
+
+  .key-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 22px;
+    display: flex; align-items: center; gap: 16px;
+    transition: border-color .2s, transform .15s;
+    animation: fadeUp .3s ease both;
+    position: relative; overflow: hidden;
+  }
+  .key-card::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    border-radius: 3px 0 0 3px;
+  }
+  .key-card.type-vip::before    { background: linear-gradient(180deg, var(--purple), var(--pink)); }
+  .key-card.type-free::before   { background: linear-gradient(180deg, var(--cyan), var(--green)); }
+  .key-card.type-lifetime::before { background: linear-gradient(180deg, var(--yellow), var(--pink)); }
+  .key-card.type-unknown::before { background: var(--muted); }
+  .key-card:hover {
+    border-color: rgba(0,240,255,.3);
+    transform: translateX(3px);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .key-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; } 50% { opacity: .3; }
+  }
+  .dot-vip  { background: var(--purple); box-shadow: 0 0 6px var(--purple); }
+  .dot-free { background: var(--cyan);   box-shadow: 0 0 6px var(--cyan); }
+  .dot-life { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+  .dot-other{ background: var(--muted); }
+
+  .key-info { flex: 1; min-width: 0; }
+  .key-name {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px; color: #fff;
+    letter-spacing: .5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .key-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+  .badge-vip      { background: rgba(123,47,247,.2); color: var(--purple); border: 1px solid rgba(123,47,247,.3); }
+  .badge-free     { background: rgba(0,240,255,.12); color: var(--cyan);   border: 1px solid rgba(0,240,255,.25); }
+  .badge-lifetime { background: rgba(255,204,0,.12); color: var(--yellow); border: 1px solid rgba(255,204,0,.25); }
+  .badge-device   { background: rgba(0,255,136,.08); color: var(--green);  border: 1px solid rgba(0,255,136,.2); }
+  .badge-locked   { background: rgba(255,60,60,.1);  color: var(--red);    border: 1px solid rgba(255,60,60,.2); }
+  .badge-notify   { background: rgba(255,45,107,.1); color: var(--pink);   border: 1px solid rgba(255,45,107,.2); }
+
+  .key-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .icon-btn {
+    width: 34px; height: 34px;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    cursor: pointer; display: grid; place-items: center;
+    font-size: 15px;
+    transition: all .15s;
+  }
+  .icon-btn:hover.edit { border-color: var(--cyan); color: var(--cyan); background: rgba(0,240,255,.08); }
+  .icon-btn:hover.del  { border-color: var(--red);  color: var(--red);  background: rgba(255,60,60,.08); }
+  .icon-btn:hover.copy { border-color: var(--green); color: var(--green); background: rgba(0,255,136,.08); }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
+  .empty .icon { font-size: 48px; margin-bottom: 16px; opacity: .4; }
+  .empty p { font-size: 16px; }
+
+  /* ── MODAL ── */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,.75);
+    backdrop-filter: blur(6px);
+    align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 28px;
+    width: 100%; max-width: 460px;
+    position: relative;
+    animation: modalIn .25s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(.88) translateY(20px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 16px; font-weight: 700;
+    color: var(--cyan); letter-spacing: 1px;
+    margin-bottom: 24px; display: flex; align-items: center; gap: 10px;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); border-radius: 8px;
+    width: 32px; height: 32px; cursor: pointer; font-size: 16px;
+    display: grid; place-items: center;
+    transition: all .15s;
+  }
+  .modal-close:hover { border-color: var(--red); color: var(--red); }
+
+  .form-group { margin-bottom: 18px; }
+  .form-group label {
+    display: block; font-size: 12px; font-weight: 600;
+    color: var(--muted); letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    padding: 11px 14px;
+    outline: none;
+    transition: border-color .2s;
+    resize: none;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2px rgba(0,240,255,.1);
+  }
+  .form-group select option { background: var(--card); }
+  .form-group .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    z-index: 999;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 24px;
+    font-size: 14px; font-weight: 600;
+    transition: transform .3s cubic-bezier(.34,1.56,.64,1), opacity .3s;
+    opacity: 0; white-space: nowrap;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  #toast.success { border-color: var(--green); color: var(--green); }
+  #toast.error   { border-color: var(--red);   color: var(--red); }
+  #toast.info    { border-color: var(--cyan);   color: var(--cyan); }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+  .tab {
+    padding: 8px 18px; border-radius: 8px; cursor: pointer;
+    font-size: 13px; font-weight: 600; letter-spacing: .5px;
+    border: 1px solid transparent; transition: all .15s;
+    color: var(--muted);
+  }
+  .tab.active { background: rgba(0,240,255,.1); border-color: rgba(0,240,255,.3); color: var(--cyan); }
+  .tab:hover:not(.active) { color: var(--text); border-color: var(--border); }
+
+  /* ── CONFIG EDITOR ── */
+  #configPanel { display: none; }
+  #configPanel.active { display: block; }
+  #keyPanel.active { display: block; }
+  #keyPanel { display: none; }
+
+  .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 600px) {
+    .config-grid { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .header-stats { gap: 10px; }
+    .stat-chip { min-width: 56px; padding: 6px 10px; }
+    .stat-chip .val { font-size: 16px; }
+  }
+
+  .section-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 16px;
+  }
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px; letter-spacing: 2px;
+    color: var(--cyan); margin-bottom: 18px;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, rgba(0,240,255,.3), transparent);
+  }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.04);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-row label { font-size: 14px; color: var(--text); }
+  .toggle-row .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Toggle switch */
+  .switch { position: relative; display: inline-block; width: 42px; height: 24px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: #1a2340; border-radius: 24px; transition: .3s;
+  }
+  .slider:before {
+    content: ''; position: absolute;
+    width: 18px; height: 18px;
+    left: 3px; bottom: 3px;
+    background: white; border-radius: 50%; transition: .3s;
+  }
+  input:checked + .slider { background: var(--cyan); }
+  input:checked + .slider:before { transform: translateX(18px); }
+
+  /* Blacklist */
+  .blacklist-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px;
+    background: rgba(255,60,60,.06);
+    border: 1px solid rgba(255,60,60,.2);
+    border-radius: 8px; margin-bottom: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px; color: var(--red);
+  }
+  .blacklist-item button {
+    background: none; border: none; color: var(--red);
+    cursor: pointer; font-size: 16px; padding: 0 4px;
+    opacity: .7; transition: opacity .15s;
+  }
+  .blacklist-item button:hover { opacity: 1; }
+
+  /* ── GITHUB EXPORT ── */
+  .export-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px;
+    margin-top: 16px;
+  }
+  .export-box pre {
+    background: #080c18;
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px; color: var(--cyan);
+    overflow-x: auto; max-height: 300px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all;
+    margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🔑</div>
+      <div class="logo-text">
+        <h1>HERO K8</h1>
+        <p>KEY MANAGEMENT SYSTEM</p>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="stat-chip">
+        <span class="val" id="statTotal">0</span>
+        <span class="lbl">KEYS</span>
+      </div>
+      <div class="stat-chip">
+        <span class="val" id="statVip">0</span>
+        <span class="lbl">VIP</span>
+      </div>
+      <div class="stat-chip">
+        <span class="val" id="statFree">0</span>
+        <span class="lbl">FREE</span>
+      </div>
+      <div class="stat-chip">
+        <span class="val" id="statBlack">0</span>
+        <span class="lbl">BAN</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('keys')">🔑 Quản lý Key</div>
+    <div class="tab" onclick="switchTab('config')">⚙️ Cấu hình</div>
+    <div class="tab" onclick="switchTab('export')">📤 Xuất JSON</div>
+  </div>
+
+  <!-- KEY PANEL -->
+  <div id="keyPanel" class="active">
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="🔍  Tìm key..." oninput="renderKeys()"/>
+      <select id="filterType" onchange="renderKeys()"
+        style="background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:14px;padding:10px 14px;outline:none;cursor:pointer;">
+        <option value="">Tất cả loại</option>
+        <option value="vip">VIP</option>
+        <option value="free">Free</option>
+        <option value="lifetime">Lifetime</option>
+      </select>
+      <button class="btn btn-cyan" onclick="openAddModal()">＋ Thêm Key</button>
+      <button class="btn btn-red" onclick="openBlacklistModal()">🚫 Blacklist</button>
+    </div>
+    <div id="keyGrid"></div>
+  </div>
+
+  <!-- CONFIG PANEL -->
+  <div id="configPanel">
+    <div class="section-card">
+      <div class="section-title">🛡️ Bảo mật</div>
+      <div class="toggle-row">
+        <div><label>Maintenance Mode</label><div class="hint">Chặn tất cả user vào app</div></div>
+        <label class="switch"><input type="checkbox" id="cfgMaintenance"/><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><label>Silent Check</label><div class="hint">Không hiện thông báo khi check</div></div>
+        <label class="switch"><input type="checkbox" id="cfgSilent"/><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><label>Kill On Mismatch</label><div class="hint">Tắt app nếu package name sai</div></div>
+        <label class="switch"><input type="checkbox" id="cfgKill"/><span class="slider"></span></label>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">📢 Broadcast</div>
+      <div class="toggle-row">
+        <div><label>Bật Broadcast</label><div class="hint">Gửi thông báo đến tất cả user</div></div>
+        <label class="switch"><input type="checkbox" id="cfgBroadcast" onchange="toggleBroadcastMsg()"/><span class="slider"></span></label>
+      </div>
+      <div id="broadcastMsgRow" class="form-group" style="margin-top:14px;display:none;">
+        <label>Nội dung thông báo</label>
+        <textarea id="cfgBroadcastMsg" rows="3" placeholder="Nhập thông báo..."></textarea>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">🎨 Giao diện App</div>
+      <div class="config-grid">
+        <div class="form-group">
+          <label>Tên app</label>
+          <input type="text" id="cfgTitle" placeholder="Hero K8"/>
+        </div>
+        <div class="form-group">
+          <label>Package Name</label>
+          <input type="text" id="cfgPackage" placeholder="hero.k8"/>
+        </div>
+        <div class="form-group">
+          <label>Subtitle</label>
+          <input type="text" id="cfgSubtitle" placeholder="Nhập key để tiếp tục"/>
+        </div>
+        <div class="form-group">
+          <label>Admin URL</label>
+          <input type="text" id="cfgAdminUrl" placeholder="https://t.me/..."/>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-cyan" onclick="saveConfig()">💾 Lưu cấu hình</button>
+    </div>
+  </div>
+
+  <!-- EXPORT PANEL -->
+  <div id="exportPanel" style="display:none;">
+    <div class="export-box">
+      <div class="section-title">📤 Export config.json</div>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:12px;">
+        Copy nội dung bên dưới và lưu thành <code style="color:var(--cyan)">config.json</code>
+        rồi upload lên GitHub/hosting của bạn.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-cyan" onclick="copyJson()">📋 Copy JSON</button>
+        <button class="btn btn-green" onclick="downloadJson()">⬇️ Tải config.json</button>
+        <button class="btn btn-purple" onclick="refreshExport()">🔄 Làm mới</button>
+      </div>
+      <pre id="jsonPreview"></pre>
+    </div>
+    <div class="section-card" style="margin-top:16px;">
+      <div class="section-title">📘 Hướng dẫn GitHub</div>
+      <div style="font-size:14px;color:var(--text);line-height:1.8;">
+        <b style="color:var(--cyan)">Bước 1:</b> Tạo repository mới trên GitHub (public)<br/>
+        <b style="color:var(--cyan)">Bước 2:</b> Upload file <code style="color:var(--yellow)">config.json</code> và <code style="color:var(--yellow)">index.html</code><br/>
+        <b style="color:var(--cyan)">Bước 3:</b> Vào Settings → Pages → Deploy from branch → main<br/>
+        <b style="color:var(--cyan)">Bước 4:</b> URL config sẽ là:<br/>
+        <code style="color:var(--green);background:#080c18;padding:6px 12px;border-radius:6px;display:inline-block;margin-top:6px;">
+          https://[username].github.io/[repo]/config.json
+        </code><br/><br/>
+        <b style="color:var(--cyan)">Bước 5:</b> Paste URL đó vào <code style="color:var(--yellow)">KEY_SERVER_URL</code> trong <code style="color:var(--yellow)">MainActivity.java</code>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addModal')">✕</button>
+    <div class="modal-title">🔑 <span id="modalTitle">Thêm Key mới</span></div>
+
+    <div class="form-group">
+      <label>Tên Key</label>
+      <input type="text" id="mKeyName" placeholder="VD: HEROK8-VIP-XXXX"/>
+      <div class="hint">Tên key phân biệt HOA/thường. Không có dấu cách.</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Loại</label>
+        <select id="mKeyType">
+          <option value="vip">VIP</option>
+          <option value="free">Free</option>
+          <option value="lifetime">Lifetime</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Hạn dùng</label>
+        <select id="mKeyInterval">
+          <option value="lifetime">Vĩnh viễn</option>
+          <option value="1d">1 ngày</option>
+          <option value="7d">7 ngày</option>
+          <option value="30d">30 ngày</option>
+          <option value="1y">1 năm</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Toast message (tuỳ chọn)</label>
+      <input type="text" id="mKeyToast" placeholder="VD: Chào mừng VIP! 🎮"/>
+    </div>
+    <div class="form-group">
+      <label>Device IDs đã bind (mỗi dòng 1 ID)</label>
+      <textarea id="mKeyDevices" rows="3" placeholder="Để trống = chưa bind thiết bị nào"></textarea>
+      <div class="hint">ANDROID_ID của thiết bị. Tự động bind khi user nhập key lần đầu.</div>
+    </div>
+    <div class="toggle-row" style="border-bottom:none;padding:0 0 4px;">
+      <div><label>Gửi thông báo</label></div>
+      <label class="switch"><input type="checkbox" id="mKeyNotify"/><span class="slider"></span></label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addModal')">Huỷ</button>
+      <button class="btn btn-cyan" onclick="saveKey()">💾 Lưu Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- BLACKLIST MODAL -->
+<div class="modal-bg" id="blacklistModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('blacklistModal')">✕</button>
+    <div class="modal-title">🚫 Blacklist</div>
+    <div class="form-group">
+      <label>Thêm key vào blacklist</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="blInput" placeholder="Tên key cần ban..." style="flex:1;"/>
+        <button class="btn btn-red" onclick="addBlacklist()">Ban</button>
+      </div>
+    </div>
+    <div id="blacklistList"></div>
+    <div class="modal-footer">
+      <button class="btn btn-cyan" onclick="closeModal('blacklistModal')">Xong</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-bg" id="deleteModal">
+  <div class="modal" style="max-width:360px;text-align:center;">
+    <div class="modal-title" style="justify-content:center;">⚠️ Xác nhận xoá</div>
+    <p style="color:var(--text);font-size:15px;margin-bottom:8px;">Xoá key này không thể hoàn tác!</p>
+    <p style="color:var(--red);font-family:'Share Tech Mono',monospace;font-size:14px;margin-bottom:24px;" id="delKeyName"></p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="btn btn-ghost" onclick="closeModal('deleteModal')">Huỷ</button>
+      <button class="btn btn-red" onclick="confirmDelete()">🗑️ Xoá</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let state = {
+  config: {
+    maintenance: false, silentCheck: true, timezone: "Asia/Ho_Chi_Minh",
+    adminUrl: "", broadcastEnabled: false, broadcastMessage: ""
+  },
+  security: { packageName: "hero.k8", killOnMismatch: true },
+  ui: {
+    title: "Hero K8", subtitle: "Nhập key để tiếp tục",
+    loginBtn: "Xác minh Key", errorTitle: "Lỗi",
+    errorSub: "Không thể kết nối server.", enableParticles: true,
+    particleColor1: "#00f0ff", particleColor2: "#7b2ff7"
+  },
+  blacklist: [],
+  keys: {
+    "HEROK8-FREE-2026": { type:"free", interval:"1d", notify:true, toast:"Chào mừng đến với Hero K8! 🎮", devices:[] },
+    "HEROK8-VIP-ABCD":  { type:"vip", interval:"lifetime", notify:false, toast:"VIP activated! 🔥", devices:[] }
+  }
+};
+
+let editingKey = null;
+let deletingKey = null;
+
+// ══════════════════════════════════════════
+// INIT — Load từ config.json nếu có
+// ══════════════════════════════════════════
+async function init() {
+  try {
+    const r = await fetch('config.json?t=' + Date.now());
+    if (r.ok) {
+      const data = await r.json();
+      if (data.keys)      state.keys      = data.keys;
+      if (data.blacklist) state.blacklist  = data.blacklist;
+      if (data.config)    Object.assign(state.config, data.config);
+      if (data.security)  Object.assign(state.security, data.security);
+      if (data.ui)        Object.assign(state.ui, data.ui);
+    }
+  } catch(e) {
+    // File chưa có — dùng state mặc định
+  }
+  renderKeys();
+  updateStats();
+  syncConfigUI();
+  refreshExport();
+}
+
+// ══════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', ['keys','config','export'][i] === tab);
+  });
+  document.getElementById('keyPanel').style.display    = tab==='keys'   ? 'block' : 'none';
+  document.getElementById('configPanel').style.display  = tab==='config' ? 'block' : 'none';
+  document.getElementById('exportPanel').style.display  = tab==='export' ? 'block' : 'none';
+  if(tab==='keys')   document.getElementById('keyPanel').className='active';
+  if(tab==='export') refreshExport();
+}
+
+// ══════════════════════════════════════════
+// RENDER KEYS
+// ══════════════════════════════════════════
+function renderKeys() {
+  const grid   = document.getElementById('keyGrid');
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const filter = document.getElementById('filterType').value;
+
+  const entries = Object.entries(state.keys).filter(([name, obj]) => {
+    const matchSearch = name.toLowerCase().includes(search) ||
+                        (obj.toast||'').toLowerCase().includes(search);
+    const matchType   = !filter || obj.type === filter;
+    return matchSearch && matchType;
+  });
+
+  if (!entries.length) {
+    grid.innerHTML = `<div class="empty"><div class="icon">🔑</div><p>Không tìm thấy key nào</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = entries.map(([name, obj], idx) => {
+    const typeClass = obj.type === 'vip' ? 'type-vip'
+                    : obj.type === 'free' ? 'type-free'
+                    : obj.type === 'lifetime' ? 'type-lifetime' : 'type-unknown';
+    const dotClass  = obj.type === 'vip' ? 'dot-vip'
+                    : obj.type === 'free' ? 'dot-free'
+                    : obj.type === 'lifetime' ? 'dot-life' : 'dot-other';
+    const typeBadge = obj.type === 'vip'      ? '<span class="badge badge-vip">VIP</span>'
+                    : obj.type === 'free'     ? '<span class="badge badge-free">FREE</span>'
+                    : obj.type === 'lifetime' ? '<span class="badge badge-lifetime">LIFETIME</span>'
+                    : `<span class="badge">${obj.type}</span>`;
+    const devices   = (obj.devices||[]).length;
+    const devBadge  = devices > 0
+      ? `<span class="badge badge-device">📱 ${devices} device</span>`
+      : `<span class="badge" style="opacity:.4">📱 chưa bind</span>`;
+    const lockBadge = devices > 0
+      ? `<span class="badge badge-locked">🔒 Đã bind</span>` : '';
+    const notifyBadge = obj.notify
+      ? `<span class="badge badge-notify">🔔 Notify</span>` : '';
+    const intervalText = obj.interval === 'lifetime' ? '♾️ Vĩnh viễn' : `⏱️ ${obj.interval}`;
+
+    return `
+      <div class="key-card ${typeClass}" style="animation-delay:${idx*0.04}s">
+        <div class="key-dot ${dotClass}"></div>
+        <div class="key-info">
+          <div class="key-name">${name}</div>
+          <div class="key-meta">
+            ${typeBadge}
+            <span class="badge" style="background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--border);">${intervalText}</span>
+            ${devBadge}
+            ${lockBadge}
+            ${notifyBadge}
+            ${obj.toast ? `<span class="badge" style="background:rgba(0,240,255,.06);color:#5af;border:1px solid rgba(0,240,255,.15);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${obj.toast}">💬 ${obj.toast}</span>` : ''}
+          </div>
+        </div>
+        <div class="key-actions">
+          <button class="icon-btn copy" onclick="copyKey('${name}')" title="Copy key">📋</button>
+          <button class="icon-btn edit" onclick="openEditModal('${name}')" title="Sửa">✏️</button>
+          <button class="icon-btn del"  onclick="openDeleteModal('${name}')" title="Xoá">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  updateStats();
+}
+
+// ══════════════════════════════════════════
+// STATS
+// ══════════════════════════════════════════
+function updateStats() {
+  const keys = Object.values(state.keys);
+  document.getElementById('statTotal').textContent = keys.length;
+  document.getElementById('statVip').textContent   = keys.filter(k=>k.type==='vip'||k.type==='lifetime').length;
+  document.getElementById('statFree').textContent  = keys.filter(k=>k.type==='free').length;
+  document.getElementById('statBlack').textContent = state.blacklist.length;
+}
+
+// ══════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════
+function openAddModal() {
+  editingKey = null;
+  document.getElementById('modalTitle').textContent = 'Thêm Key mới';
+  document.getElementById('mKeyName').value       = '';
+  document.getElementById('mKeyName').disabled    = false;
+  document.getElementById('mKeyType').value       = 'vip';
+  document.getElementById('mKeyInterval').value   = 'lifetime';
+  document.getElementById('mKeyToast').value      = '';
+  document.getElementById('mKeyDevices').value    = '';
+  document.getElementById('mKeyNotify').checked   = false;
+  document.getElementById('addModal').classList.add('open');
+}
+
+function openEditModal(name) {
+  editingKey = name;
+  const obj  = state.keys[name];
+  document.getElementById('modalTitle').textContent = 'Sửa Key';
+  document.getElementById('mKeyName').value         = name;
+  document.getElementById('mKeyName').disabled      = true;
+  document.getElementById('mKeyType').value         = obj.type || 'vip';
+  document.getElementById('mKeyInterval').value     = obj.interval || 'lifetime';
+  document.getElementById('mKeyToast').value        = obj.toast || '';
+  document.getElementById('mKeyDevices').value      = (obj.devices||[]).join('\n');
+  document.getElementById('mKeyNotify').checked     = !!obj.notify;
+  document.getElementById('addModal').classList.add('open');
+}
+
+function saveKey() {
+  const name = editingKey || document.getElementById('mKeyName').value.trim();
+  if (!name) { showToast('Vui lòng nhập tên key!', 'error'); return; }
+  if (/\s/.test(name)) { showToast('Tên key không được có dấu cách!', 'error'); return; }
+
+  const devRaw = document.getElementById('mKeyDevices').value.trim();
+  const devices = devRaw ? devRaw.split('\n').map(s=>s.trim()).filter(Boolean) : [];
+
+  state.keys[name] = {
+    type:     document.getElementById('mKeyType').value,
+    interval: document.getElementById('mKeyInterval').value,
+    notify:   document.getElementById('mKeyNotify').checked,
+    toast:    document.getElementById('mKeyToast').value.trim(),
+    devices:  devices
+  };
+
+  closeModal('addModal');
+  renderKeys();
+  refreshExport();
+  showToast(editingKey ? `Đã cập nhật key "${name}"` : `Đã thêm key "${name}"`, 'success');
+}
+
+function openDeleteModal(name) {
+  deletingKey = name;
+  document.getElementById('delKeyName').textContent = name;
+  document.getElementById('deleteModal').classList.add('open');
+}
+function confirmDelete() {
+  if (!deletingKey) return;
+  delete state.keys[deletingKey];
+  closeModal('deleteModal');
+  renderKeys();
+  refreshExport();
+  showToast(`Đã xoá key "${deletingKey}"`, 'success');
+  deletingKey = null;
+}
+
+function openBlacklistModal() {
+  renderBlacklist();
+  document.getElementById('blacklistModal').classList.add('open');
+}
+function addBlacklist() {
+  const val = document.getElementById('blInput').value.trim();
+  if (!val) return;
+  if (!state.blacklist.includes(val)) {
+    state.blacklist.push(val);
+    updateStats();
+    refreshExport();
+  }
+  document.getElementById('blInput').value = '';
+  renderBlacklist();
+  showToast(`Đã ban "${val}"`, 'success');
+}
+function removeBlacklist(val) {
+  state.blacklist = state.blacklist.filter(v=>v!==val);
+  updateStats();
+  renderBlacklist();
+  refreshExport();
+  showToast(`Đã bỏ ban "${val}"`, 'info');
+}
+function renderBlacklist() {
+  const el = document.getElementById('blacklistList');
+  if (!state.blacklist.length) {
+    el.innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;padding:12px;">Chưa có key nào bị ban</p>';
+    return;
+  }
+  el.innerHTML = state.blacklist.map(v=>`
+    <div class="blacklist-item">
+      ${v}
+      <button onclick="removeBlacklist('${v}')">✕</button>
+    </div>
+  `).join('');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ══════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════
+function syncConfigUI() {
+  document.getElementById('cfgMaintenance').checked = state.config.maintenance;
+  document.getElementById('cfgSilent').checked      = state.config.silentCheck;
+  document.getElementById('cfgKill').checked        = state.security.killOnMismatch;
+  document.getElementById('cfgBroadcast').checked   = state.config.broadcastEnabled;
+  document.getElementById('cfgBroadcastMsg').value  = state.config.broadcastMessage||'';
+  document.getElementById('cfgTitle').value         = state.ui.title||'';
+  document.getElementById('cfgPackage').value       = state.security.packageName||'';
+  document.getElementById('cfgSubtitle').value      = state.ui.subtitle||'';
+  document.getElementById('cfgAdminUrl').value      = state.config.adminUrl||'';
+  toggleBroadcastMsg();
+}
+function toggleBroadcastMsg() {
+  document.getElementById('broadcastMsgRow').style.display =
+    document.getElementById('cfgBroadcast').checked ? 'block' : 'none';
+}
+function saveConfig() {
+  state.config.maintenance     = document.getElementById('cfgMaintenance').checked;
+  state.config.silentCheck     = document.getElementById('cfgSilent').checked;
+  state.security.killOnMismatch= document.getElementById('cfgKill').checked;
+  state.config.broadcastEnabled= document.getElementById('cfgBroadcast').checked;
+  state.config.broadcastMessage= document.getElementById('cfgBroadcastMsg').value.trim();
+  state.ui.title               = document.getElementById('cfgTitle').value.trim();
+  state.security.packageName   = document.getElementById('cfgPackage').value.trim();
+  state.ui.subtitle            = document.getElementById('cfgSubtitle').value.trim();
+  state.config.adminUrl        = document.getElementById('cfgAdminUrl').value.trim();
+  refreshExport();
+  showToast('Đã lưu cấu hình!', 'success');
+}
+
+// ══════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════
+function buildJson() {
+  return JSON.stringify({
+    config:    state.config,
+    security:  state.security,
+    ui:        state.ui,
+    blacklist: state.blacklist,
+    keys:      state.keys
+  }, null, 2);
+}
+function refreshExport() {
+  const el = document.getElementById('jsonPreview');
+  if (el) el.textContent = buildJson();
+}
+function copyJson() {
+  navigator.clipboard.writeText(buildJson())
+    .then(()=>showToast('Đã copy JSON!', 'success'))
+    .catch(()=>showToast('Copy thất bại', 'error'));
+}
+function downloadJson() {
+  const blob = new Blob([buildJson()], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'config.json';
+  a.click();
+  showToast('Đang tải config.json...', 'info');
+}
+
+// ══════════════════════════════════════════
+// COPY KEY
+// ══════════════════════════════════════════
+function copyKey(name) {
+  navigator.clipboard.writeText(name)
+    .then(()=>showToast(`Đã copy: ${name}`, 'success'))
+    .catch(()=>showToast('Copy thất bại', 'error'));
+}
+
+// ══════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════
+let toastTimer;
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  t.innerHTML = `${icons[type]||''} ${msg}`;
+  t.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.classList.remove('show'); }, 2800);
+}
+
+// ── Close modal on background click ──
+document.querySelectorAll('.modal-bg').forEach(bg=>{
+  bg.addEventListener('click', e=>{ if(e.target===bg) bg.classList.remove('open'); });
+});
+
+// ── ESC to close ──
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape') document.querySelectorAll('.modal-bg.open').forEach(m=>m.classList.remove('open'));
+});
+
+init();
+</script>
+</body>
+</html>
